@@ -22,6 +22,16 @@ _Updated 2026-10-02 15:40 by Claude Code for Jamie · branch `jamie/T-007-short-
 - **Not pushed:** nothing. (Anything listed here exists on one machine only.)
 -->
 
+## T-040 · Make the repository presentable for submission
+_Updated 2026-11-30 14:45 by Claude (cloud session) for Jamie · branch `jamie/T-040-repo-polish` at `65a66df` · pull request #25 (https://github.com/Jsanson1/BMEN600_Group5/pull/25)_
+
+- **Now:** #25 is open with green checks. It rewrites the README as a shorter front page (main findings with their source files, the research question, data access, a quick start, a repository map, and a table mapping the paper's Figs. 1 and 2 and Tables I and II to their files and scripts), moves the detailed results, the rerun history and the paper's build steps into `docs/` with a new code guide, adds `LICENSE` (MIT, D-018, proposed) and `CITATION.cff`, and runs the 150 unit tests in CI (a second job in `.github/workflows/checks.yml`, at Jamie's request).
+- **Validated:** every link, image and anchor in the README and `docs/` resolves; every file the README names exists; `docs/results.md` keeps all 173 numbers of the old Results section in order; ruff clean; tests pass locally and in CI (Python 3.13, about a minute); GitHub's own rendering of the README looked at. **Not verified:** the repository name, which the group has not settled (Jamie's session recommends `parkinsons-gait-cross-cohort`).
+- **Next:** (1) the group settles the name; (2) signed in as Jsanson1 (this session cannot change GitHub settings), rename the repository, set its description and topics, and delete the 23 merged `jamie/` branches; (3) push the prepared commit that updates the old name in the README, `CITATION.cff`, `CONTRIBUTING.md`, `CLAUDE.md` and `scripts/check_submission.py`; (4) Anna or Yassien approves #25 (which also confirms D-018) and Jamie merges; (5) update the paper's repository link and commit ID (Methods and Data and Code Availability) to the merge commit, then tag that commit `v1.0` for the submission.
+- **Blocked / needs a decision:** the repository's new name (group); D-018's confirmation (Anna and Yassien, by approving #25).
+- **For teammates:** @anna @yassien: please review #25 on GitHub; approving it also confirms the MIT licence (D-018). After the rename, your clones keep working, but `git remote set-url origin <new URL>` avoids the redirect.
+- **Not pushed:** nothing.
+
 ## T-037 · Assemble and submit the final paper (being finished in Word; submission held for the group's review)
 _Updated 2026-11-27 15:30 by Claude (cloud session) for Jamie · the paper is now edited in Word on SharePoint; last repository build from main `735cc85` (#23, #24)_
 
