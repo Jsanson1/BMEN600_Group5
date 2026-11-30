@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code or its results, please cite it as below."
-title: "Cross-Cohort Generalisation for Parkinson's Gait: analysis code"
+title: "Cross-Cohort Generalization for Parkinson's Gait: analysis code"
 abstract: >-
   Code, results and figures for a participant-level and cross-cohort
   evaluation of Parkinson's disease classifiers built on five gait timing
@@ -10,17 +10,18 @@ abstract: >-
   sub-studies and, once, on the independent WearGait-PD cohort.
 type: software
 authors:
-  - given-names: Jamie
-    family-names: Sanson
-    affiliation: University of Calgary
   - given-names: Anna
     family-names: Klygina
+    affiliation: University of Calgary
+  - given-names: Jamie
+    family-names: Sanson
     affiliation: University of Calgary
   - given-names: Yassien
     family-names: Tawfik
     affiliation: University of Calgary
-repository-code: "https://github.com/Jsanson1/BMEN600_Group5"
+repository-code: "https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models"
 license: MIT
+commit: "735cc8557a895309673a5c195371ed80d1317035"
 keywords:
   - Parkinson's disease
   - gait analysis

@@ -1,10 +1,12 @@
-# Cross-Cohort Generalisation for Parkinson's Gait
+# Cross-Cohort Generalization for Parkinson's Gait
 
-[![checks](https://github.com/Jsanson1/BMEN600_Group5/actions/workflows/checks.yml/badge.svg)](https://github.com/Jsanson1/BMEN600_Group5/actions/workflows/checks.yml)
+[![checks](https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models/actions/workflows/checks.yml/badge.svg)](https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models/actions/workflows/checks.yml)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Do gait features that detect Parkinson's disease (PD) in one dataset still work on people from another? This repository holds the code, results and figures of a study that trains three classifiers (logistic regression, a support vector machine and a random forest) on five timing features computed from foot force alone, then tests them on unseen participants, on held-out sub-studies and, once, on an independent cohort.
+
+**Paper:** A. Klygina, J. Sanson and Y. Tawfik, *Cross-Cohort Generalization for Parkinson's Gait*, University of Calgary, 2026 ([PDF](report/final/paper.pdf)). It describes commit [`735cc85`](https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models/tree/735cc8557a895309673a5c195371ed80d1317035) of this repository ([submitted version](#submitted-version)).
 
 **Main findings**
 
@@ -16,13 +18,13 @@ Do gait features that detect Parkinson's disease (PD) in one dataset still work 
 
 *Figure 5 (the paper's Fig. 2): how well each model separates PD from controls as the test moves further from the data it was fitted on. Made by `scripts/make_figure5.py`; every value drawn is in `results/figure5_values.csv`.*
 
-**Contents:** [Research question](#research-question) · [Background](#background) · [Data](#data) · [Quick start](#quick-start) · [Repository map](#repository-map) · [Where each output comes from](#where-each-output-comes-from) · [Reproducing the results](#reproducing-the-results) · [Design decisions](#design-decisions) · [Team, contributions and AI use](#team-contributions-and-ai-use) · [Citation and licence](#citation-and-licence) · [References](#references)
+**Contents:** [Research question](#research-question) · [Background](#background) · [Data](#data) · [Quick start](#quick-start) · [Repository map](#repository-map) · [Where each output comes from](#where-each-output-comes-from) · [Reproducing the results](#reproducing-the-results) · [Submitted version](#submitted-version) · [Design decisions](#design-decisions) · [Team, contributions and AI use](#team-contributions-and-ai-use) · [Citation and licence](#citation-and-licence) · [References](#references)
 
 ## Research question
 
 Can a small set of interpretable gait timing features, computed from foot-force recordings alone and without clinical scores, separate people with Parkinson's disease (PD) from controls aged 50 and over when the classifier is tested on participants, recording protocols and cohorts it has never seen, and which features carry that separation?
 
-The question and the plan to answer it come from the group's Midterm Research Plan (16 October 2026). The code and results that plan reported are at commit [`50a86e9`](https://github.com/Jsanson1/BMEN600_Group5/tree/50a86e91b76335a20e14ba26ddeeb757b44c8a1c), and its sections are kept in [`report/midterm/`](report/midterm/).
+The question and the plan to answer it come from the group's Midterm Research Plan (16 October 2026). The code and results that plan reported are at commit [`50a86e9`](https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models/tree/50a86e91b76335a20e14ba26ddeeb757b44c8a1c), and its sections are kept in [`report/midterm/`](report/midterm/).
 
 ## Background
 
@@ -45,8 +47,8 @@ PD affects at least 1% of people over 60 and is the fastest-growing neurodegener
 Plain Python scripts run from a terminal (no notebooks or MATLAB). Python 3.11 or newer with numpy, pandas, scipy, scikit-learn, matplotlib and tabulate; python-docx and pillow are only needed to build the paper ([`requirements.txt`](requirements.txt)). Tested on Linux and rerun on Windows 11; nothing in the code is platform-specific.
 
 ```bash
-git clone https://github.com/Jsanson1/BMEN600_Group5.git
-cd BMEN600_Group5
+git clone https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models.git
+cd Parkinsons-Gait-Cross-Cohort_ML_Models
 python -m pip install -r requirements.txt
 
 # Put gaitpdb in data/raw/gaitpdb/ (and, optionally, WearGait-PD in data/raw/weargait_pd/);
@@ -71,8 +73,8 @@ Without WearGait-PD, `run_all.py` runs only the steps that need gaitpdb, includi
 ├── tests/            150 unit tests on synthetic signals
 ├── data/             download instructions only; the data are never committed
 ├── docs/             code guide, detailed results, reproducibility record, building the paper
-├── report/           the paper's section drafts (final/), the midterm sections (midterm/),
-│                     and how the cleaning rules were chosen
+├── report/           the submitted paper and its section drafts (final/), the midterm
+│                     sections (midterm/), and how the cleaning rules were chosen
 ├── members/          each member's handoff and log: who did what, and how AI use was checked
 ├── TASKS.md          the task board
 ├── DECISIONS.md      the group's recorded decisions
@@ -138,6 +140,10 @@ Not rewritten by `run_all.py`: the outputs of the exploration scripts behind the
 - **Analysis fixed in advance:** the cross-dataset analysis and its inputs were committed before any model was scored against WearGait-PD's diagnoses (D-012, D-013).
 - **Details:** every rerun, the environment and the library versions are in [`docs/reproducibility.md`](docs/reproducibility.md); every result with its number and source file is in [`docs/results.md`](docs/results.md); how the paper was built from the drafts is in [`docs/paper.md`](docs/paper.md).
 
+## Submitted version
+
+The submitted paper ([`report/final/paper.pdf`](report/final/paper.pdf)) names commit [`735cc85`](https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models/tree/735cc8557a895309673a5c195371ed80d1317035) as the version it describes. Later commits change only documentation and the group's records, and add the licence, the citation file, a test job in CI and the paper's PDF. The analysis code, results and figures are identical to that commit's: `git diff 735cc85 -- src scripts tests results figures` prints nothing.
+
 ## Design decisions
 
 The analysis follows the Midterm Research Plan, with the decisions the group has recorded since in [`DECISIONS.md`](DECISIONS.md):
@@ -152,7 +158,7 @@ Owners and dates are on the task board ([`TASKS.md`](TASKS.md)) and in the group
 
 ## Team, contributions and AI use
 
-Jamie Sanson, Anna Klygina and Yassien Tawfik, University of Calgary. This was the group's project for BMEN 600 (Fall 2026).
+Anna Klygina, Jamie Sanson and Yassien Tawfik, University of Calgary. This was the group's project for BMEN 600 (Fall 2026).
 
 - **Who did what:** each member's log ([`members/<name>/log.md`](members/)) records their work, CRediT roles, AI use and how it was checked. The paper's Author Contributions statement is written from these logs.
 - **AI use:** Claude (Anthropic) wrote most of the code and the first drafts of the text. The members set the direction, made every processing decision and checked every reference. The full account, with how each part was verified, is in [`report/final/ai_use.md`](report/final/ai_use.md).

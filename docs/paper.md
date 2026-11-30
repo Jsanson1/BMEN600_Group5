@@ -1,6 +1,6 @@
 # Building the paper
 
-The paper was drafted in this repository and assembled into Word by script. After the build from commit `735cc85` on 23 November 2026, the group finished the text in Word; the submitted PDF holds the final text, and the drafts in `report/final/` hold the text as of that build.
+The paper was drafted in this repository and assembled into Word by script. After the build from commit `735cc85` on 23 November 2026, the group finished the text in Word. The submitted paper, "Cross-Cohort Generalization for Parkinson's Gait", is [`report/final/paper.pdf`](../report/final/paper.pdf); the Markdown drafts in `report/final/` hold the text as of the `735cc85` build.
 
 ## What the drafts hold
 
