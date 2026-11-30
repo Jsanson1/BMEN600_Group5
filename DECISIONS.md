@@ -117,3 +117,8 @@ Status: Accepted (proposed by Jamie's session on 16 November; approved by Jamie 
 Status: Accepted (proposed by Jamie's session on 23 November after a slide shown in class; agreed by Anna and Yassien in person the same day, relayed by Jamie; recorded by Jamie on 23 November)
 - The abstract and the Introduction's last paragraph lead with what the study tests: whether performance on unseen participants of one database tells a clinic that a model will work on its own patients, device and walking protocol. The abstract ends with what follows, that such models need validating where they will be used. No result changed.
 - Pull request #24 was merged on this in-person approval, with the checks green, rather than an approval on GitHub as D-003 asks; its comment says so.
+
+### D-018 · 2026-11-30 · The repository's code is released under the MIT licence (T-040)
+Status: Proposed (chosen by Jamie on 30 November when his session asked which licence the repository should carry; Anna and Yassien confirm it by approving the pull request that adds `LICENSE`; recorded by Jamie's session on 30 November)
+- The code, documentation, results and figures in this repository are released under the MIT licence, with the three members as copyright holders. Until now the repository had no licence, which left others unable to reuse any of it.
+- The datasets are not in the repository and keep their own licences: ODC-By 1.0 for PhysioNet's gaitpdb and CC BY 4.0 for WearGait-PD. The README says so next to the licence.
