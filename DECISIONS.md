@@ -119,6 +119,11 @@ Status: Accepted (proposed by Jamie's session on 23 November after a slide shown
 - Pull request #24 was merged on this in-person approval, with the checks green, rather than an approval on GitHub as D-003 asks; its comment says so.
 
 ### D-018 · 2026-11-30 · The repository's code is released under the MIT licence (T-040)
-Status: Proposed (chosen by Jamie on 30 November when his session asked which licence the repository should carry; Anna and Yassien confirm it by approving the pull request that adds `LICENSE`; recorded by Jamie's session on 30 November)
+Status: Superseded by D-019
 - The code, documentation, results and figures in this repository are released under the MIT licence, with the three members as copyright holders. Until now the repository had no licence, which left others unable to reuse any of it.
 - The datasets are not in the repository and keep their own licences: ODC-By 1.0 for PhysioNet's gaitpdb and CC BY 4.0 for WearGait-PD. The README says so next to the licence.
+
+### D-019 · 2026-11-30 · The MIT licence is accepted (supersedes D-018; T-040)
+Status: Accepted (approved in person by Anna and Yassien on 30 November, relayed by Jamie; recorded by Jamie's session on 30 November)
+- D-018 stands as written: the code, documentation, results and figures in this repository are released under the MIT licence, with the three members as copyright holders, and the datasets keep their own licences (ODC-By 1.0 for gaitpdb, CC BY 4.0 for WearGait-PD).
+- This entry records the group's confirmation that D-018 asked for.
