@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite it as below."
+title: "Cross-Cohort Generalisation for Parkinson's Gait: analysis code"
+abstract: >-
+  Code, results and figures for a participant-level and cross-cohort
+  evaluation of Parkinson's disease classifiers built on five gait timing
+  features computed from foot force alone. Logistic regression, a support
+  vector machine and a random forest are trained on PhysioNet's Gait in
+  Parkinson's Disease database and tested on unseen participants, held-out
+  sub-studies and, once, on the independent WearGait-PD cohort.
+type: software
+authors:
+  - given-names: Jamie
+    family-names: Sanson
+    affiliation: University of Calgary
+  - given-names: Anna
+    family-names: Klygina
+    affiliation: University of Calgary
+  - given-names: Yassien
+    family-names: Tawfik
+    affiliation: University of Calgary
+repository-code: "https://github.com/Jsanson1/BMEN600_Group5"
+license: MIT
+keywords:
+  - Parkinson's disease
+  - gait analysis
+  - machine learning
+  - external validation
+  - generalisation
+  - PhysioNet
+  - WearGait-PD
