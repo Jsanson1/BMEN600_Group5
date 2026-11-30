@@ -32,11 +32,12 @@ PD affects at least 1% of people over 60 and is the fastest-growing neurodegener
 
 | Dataset | Role in this study | Participants analysed | Access | Licence |
 | --- | --- | --- | --- | --- |
-| **gaitpdb**: PhysioNet "Gait in Parkinson's Disease" v1.0.0 [7], [8] | Development and training; also combined with WearGait-PD in the plan's main analysis (D-007). Three sub-studies (Ga, Ju, Si); 8 force sensors under each foot at 100 Hz; about 2 minutes of self-paced walking per recording | 155 aged 50 or over (87 PD, 68 controls) | Open, no account: <https://physionet.org/content/gaitpdb/1.0.0/> (DOI 10.13026/C24H3N) | ODC-By 1.0 |
-| **WearGait-PD** [9] | Independent test cohort; also combined with gaitpdb in the plan's main analysis (D-007). Recorded by a different group with pressure insoles and an instrumented walkway. The total insole force of three self-paced walking tasks (Version 1), pooled with the turns removed | 169 aged 50 or over (94 PD, 75 controls) | [Synapse (syn52540892)](https://www.synapse.org/Synapse:syn52540892/wiki/623751): free account and acceptance of the data-use terms | CC BY 4.0 |
+| **gaitpdb**: PhysioNet "Gait in Parkinson's Disease" v1.0.0 [7], [8] | Development and training | 155 aged 50 or over (87 PD, 68 controls) | Open, no account: <https://physionet.org/content/gaitpdb/1.0.0/> (DOI 10.13026/C24H3N) | ODC-By 1.0 |
+| **WearGait-PD** [9] | Independent test cohort | 169 aged 50 or over (94 PD, 75 controls) | [Synapse (syn52540892)](https://www.synapse.org/Synapse:syn52540892/wiki/623751): free account and acceptance of the data-use terms | CC BY 4.0 |
 
-- **gaitpdb:** of the 162 participants aged 50 or over with a recording (91 PD, 71 controls; [D-006](DECISIONS.md)), one has no recorded walking speed, which locating the turns needs (D-008), and six have fewer than 40 clean strides on a foot in their usual walk (D-011).
-- **WearGait-PD:** of the 181 participants aged 50 or over, 11 have no insole data and one has fewer than 10 clean strides on a foot (D-011).
+- **gaitpdb:** three sub-studies (Ga, Ju, Si); 8 force sensors under each foot at 100 Hz; about 2 minutes of self-paced walking per recording. Of the 162 participants aged 50 or over with a recording (91 PD, 71 controls; [D-006](DECISIONS.md)), one has no recorded walking speed, which locating the turns needs (D-008), and six have fewer than 40 clean strides on a foot in their usual walk (D-011).
+- **WearGait-PD:** recorded by a different group with pressure insoles and an instrumented walkway; the analyses use the total insole force of three self-paced walking tasks (Version 1), pooled with the turns removed. Of the 181 participants aged 50 or over, 11 have no insole data and one has fewer than 10 clean strides on a foot (D-011).
+- The plan's main analysis also combines the two datasets in one cross-validation (D-007).
 - The data are never committed. Download steps, checksums and the files' known quirks are in [`data/raw/README.md`](data/raw/README.md).
 
 ## Quick start
@@ -63,7 +64,7 @@ Without WearGait-PD, `run_all.py` runs only the steps that need gaitpdb, includi
 ## Repository map
 
 ```text
-├── src/gaitpdb/      the analysis package: reading, gait events, cleaning, features, models, evaluation
+├── src/gaitpdb/      the analysis package: gait events, cleaning, features, models, evaluation
 ├── scripts/          one script per output; run_all.py runs the pipeline in order
 ├── results/          every table and number the paper reports, as written by the scripts
 ├── figures/          every figure, as PNG and PDF
@@ -75,8 +76,9 @@ Without WearGait-PD, `run_all.py` runs only the steps that need gaitpdb, includi
 ├── members/          each member's handoff and log: who did what, and how AI use was checked
 ├── TASKS.md          the task board
 ├── DECISIONS.md      the group's recorded decisions
-├── CONTRIBUTING.md   how the team works in the repository (CLAUDE.md and AGENTS.md: the same rules for AI assistants)
-├── requirements.txt, requirements-dev.txt, pyproject.toml
+├── CONTRIBUTING.md   how the team works here (CLAUDE.md, AGENTS.md: the same for AI assistants)
+├── requirements.txt  the analysis packages (requirements-dev.txt: ruff and pytest)
+├── pyproject.toml    ruff settings
 ├── CITATION.cff
 └── LICENSE
 ```
@@ -114,7 +116,7 @@ Every number, table and figure in the paper is written by a script in `scripts/`
 | `run_logreg.py` | `results/logreg_*.{txt,csv}` |
 | `run_random_forest.py` | `results/rf_*.{txt,csv}`, with the feature importances in `results/rf_importances.csv` |
 | `run_svm.py` | `results/svm_*.{txt,csv}` |
-| `run_baselines.py` | `results/baselines_*.{txt,csv}` (chance, age and sex, and one feature at a time) |
+| `run_baselines.py` | `results/baselines_*.{txt,csv}` (chance, and each feature alone) |
 | `compare_models.py` | `results/model_comparison.{txt,md,csv}`; Figure 3 in `figures/` |
 | `run_cross_cohort.py` | `results/crosscohort_summary.txt`, `results/crosscohort_results.csv`, `results/crosscohort_pooled_folds.csv`, `results/crosscohort_predictions.csv` |
 | `check_weargait_signal.py` | `results/weargait_signal_check.txt` (post hoc) |
