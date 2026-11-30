@@ -1,122 +1,172 @@
-# Detecting Parkinson's disease from foot-force gait recordings
+# Cross-Cohort Generalization for Parkinson's Gait
 
-BMEN 600, Fall 2026, University of Calgary. Group 5 ("The Singing Oats"): Jamie Sanson, Anna Klygina, Yassien Tawfik.
+[![checks](https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models/actions/workflows/checks.yml/badge.svg)](https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models/actions/workflows/checks.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-> **Working in this repo?** People: read [CONTRIBUTING.md](CONTRIBUTING.md). AI agents: follow [CLAUDE.md](CLAUDE.md). Tasks and deadlines: [TASKS.md](TASKS.md). Group decisions: [DECISIONS.md](DECISIONS.md).
+Do gait features that detect Parkinson's disease (PD) in one dataset still work on people from another? This repository holds the code, results and figures of a study that trains three classifiers (logistic regression, a support vector machine and a random forest) on five timing features computed from foot force alone, then tests them on unseen participants, on held-out sub-studies and, once, on an independent cohort.
+
+**Paper:** A. Klygina, J. Sanson and Y. Tawfik, *Cross-Cohort Generalization for Parkinson's Gait*, University of Calgary, 2026 ([PDF](report/final/paper.pdf)). It describes commit [`735cc85`](https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models/tree/735cc8557a895309673a5c195371ed80d1317035) of this repository ([submitted version](#submitted-version)).
+
+**Main findings**
+
+- **Within one cohort, the features separate the groups moderately.** On PhysioNet's gaitpdb, the models reach an AUC of 0.75 to 0.79 on unseen participants and 0.70 to 0.73 on a held-out sub-study. Swing-time asymmetry alone reaches 0.73, and no model is significantly better ([`results/model_comparison.txt`](results/model_comparison.txt)).
+- **Across cohorts, the models do not transfer.** Trained on gaitpdb and tested once on WearGait-PD, they reach 0.53 to 0.57, and every 95% interval includes 0.5, the level of chance ([`results/crosscohort_summary.txt`](results/crosscohort_summary.txt)).
+- **The two datasets differ in the features themselves.** From the five features alone, a model tells the datasets apart with an AUC of 0.94. Walking protocol, insoles, population and recruitment site all change at once, so two datasets cannot show which difference matters most ([`results/feature_checks.txt`](results/feature_checks.txt), [`results/crosscohort_summary.txt`](results/crosscohort_summary.txt)).
+
+![AUC with 95% interval of each model, from unseen participants to an unseen cohort](figures/figure5_generalisation.png)
+
+*Figure 5 (the paper's Fig. 2): how well each model separates PD from controls as the test moves further from the data it was fitted on. Made by `scripts/make_figure5.py`; every value drawn is in `results/figure5_values.csv`.*
+
+**Contents:** [Research question](#research-question) · [Background](#background) · [Data](#data) · [Quick start](#quick-start) · [Repository map](#repository-map) · [Where each output comes from](#where-each-output-comes-from) · [Reproducing the results](#reproducing-the-results) · [Submitted version](#submitted-version) · [Design decisions](#design-decisions) · [Team, contributions and AI use](#team-contributions-and-ai-use) · [Citation and licence](#citation-and-licence) · [References](#references)
 
 ## Research question
 
 Can a small set of interpretable gait timing features, computed from foot-force recordings alone and without clinical scores, separate people with Parkinson's disease (PD) from controls aged 50 and over when the classifier is tested on participants, recording protocols and cohorts it has never seen, and which features carry that separation?
 
-The question and the plan to answer it are set out in the Midterm Research Plan, submitted on 16 October 2026; the wording above is the working version of the question in that plan. The code and results the plan reports are at commit [`50a86e9`](https://github.com/Jsanson1/BMEN600_Group5/tree/50a86e91b76335a20e14ba26ddeeb757b44c8a1c), and its Background, Preliminary Results and end statements are kept in [report/midterm/](report/midterm/).
+The question and the plan to answer it come from the group's Midterm Research Plan (16 October 2026). The code and results that plan reported are at commit [`50a86e9`](https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models/tree/50a86e91b76335a20e14ba26ddeeb757b44c8a1c), and its sections are kept in [`report/midterm/`](report/midterm/).
 
-## Why it matters
+## Background
 
-PD affects at least 1% of people over 60 and is the fastest-growing neurodegenerative disorder worldwide [1]. It is diagnosed on clinical grounds, and that diagnosis is wrong in roughly one case in five, with no improvement over 25 years and the poorest accuracy in early disease [2]. Gait is among the most common and disabling symptoms, it is rarely measured in routine care, and the gait changes of PD (shorter strides, higher stride-to-stride variability, left-right asymmetry) are well described at the group level [3], [4]. What is not settled is whether those changes separate an individual with PD from healthy ageing when a model is evaluated the way a screening tool would be used: on new people and new recording conditions. Published classifiers on the dataset below report accuracies above 95%, but many evaluate on recordings rather than participants, so the same person appears in training and test [5], [6]. This project measures how much of that performance survives a participant-level, cross-protocol and cross-cohort evaluation, using three classical models (logistic regression, support vector machine, random forest) on the same features.
+PD affects at least 1% of people over 60 and is the fastest-growing neurodegenerative disorder worldwide [1]. It is diagnosed on clinical grounds, and that diagnosis is wrong in roughly one case in five, with no improvement over 25 years and the poorest accuracy in early disease [2]. Gait is among the most common and disabling symptoms, it is rarely measured in routine care, and the gait changes of PD (shorter strides, higher stride-to-stride variability, left-right asymmetry) are well described at the group level [3], [4]. What is not settled is whether those changes separate an individual with PD from healthy ageing when a model is evaluated the way a screening tool would be used: on new people and new recording conditions. Published classifiers on gaitpdb report accuracies above 95%, but many evaluate on recordings rather than participants, so the same person appears in training and test [5], [6]. This project measures how much of that performance survives a participant-level, cross-protocol and cross-cohort evaluation, with three classical models on the same features.
 
 ## Data
 
-| Dataset | Role | Access | Licence |
-| --- | --- | --- | --- |
-| PhysioNet "Gait in Parkinson's Disease" v1.0.0 [7], [8] | Development; combined with WearGait-PD in the main analysis and the training set for the cross-cohort test ([DECISIONS.md](DECISIONS.md), D-007). 93 PD and 73 controls, 306 recordings of about 2 min of self-paced walking with 8 force sensors under each foot at 100 Hz, three sub-studies (Ga, Ju, Si), Hoehn and Yahr and UPDRS scores. Of the 162 participants aged 50 or over who have a recording (91 PD, 71 controls; [DECISIONS.md](DECISIONS.md), D-006), the stride analyses use 155 (87 PD, 68 controls): one has no recorded walking speed, which locating the turns needs (D-008), and six have fewer than 40 clean strides on a foot in their usual walk (D-011). | Open, no account: <https://physionet.org/content/gaitpdb/1.0.0/> (DOI 10.13026/C24H3N) | ODC-By 1.0 |
-| WearGait-PD [9] | Combined with PhysioNet in the main analysis, and the external test set for models trained on PhysioNet (D-007). 100 PD and 85 controls before the age rule, recorded by a different group with inertial sensors, pressure insoles and an instrumented walkway. The analyses use the total insole force of three self-paced walking tasks (SelfPace, SelfPace_mat and SelfPace_matTURN, Version 1), pooled with the turns removed, for 169 of the 181 participants aged 50 or over (94 PD, 75 controls): 11 have no insole data and one has fewer than 10 clean strides on a foot (D-011). | Synapse (syn52540892), free account and acceptance of the data-use terms required | CC BY 4.0 |
+| Dataset | Role in this study | Participants analysed | Access | Licence |
+| --- | --- | --- | --- | --- |
+| **gaitpdb**: PhysioNet "Gait in Parkinson's Disease" v1.0.0 [7], [8] | Development and training | 155 aged 50 or over (87 PD, 68 controls) | Open, no account: <https://physionet.org/content/gaitpdb/1.0.0/> (DOI 10.13026/C24H3N) | ODC-By 1.0 |
+| **WearGait-PD** [9] | Independent test cohort | 169 aged 50 or over (94 PD, 75 controls) | [Synapse (syn52540892)](https://www.synapse.org/Synapse:syn52540892/wiki/623751): free account and acceptance of the data-use terms | CC BY 4.0 |
 
-Data are never committed. Download steps, checksums and the known quirks of the files are in [data/raw/README.md](data/raw/README.md); the PhysioNet ZIP unpacks into `data/raw/gaitpdb/`, which git ignores.
+- **gaitpdb:** three sub-studies (Ga, Ju, Si); 8 force sensors under each foot at 100 Hz; about 2 minutes of self-paced walking per recording. Of the 162 participants aged 50 or over with a recording (91 PD, 71 controls; [D-006](DECISIONS.md)), one has no recorded walking speed, which locating the turns needs (D-008), and six have fewer than 40 clean strides on a foot in their usual walk (D-011).
+- **WearGait-PD:** recorded by a different group with pressure insoles and an instrumented walkway; the analyses use the total insole force of three self-paced walking tasks (Version 1), pooled with the turns removed. Of the 181 participants aged 50 or over, 11 have no insole data and one has fewer than 10 clean strides on a foot (D-011).
+- The plan's main analysis also combines the two datasets in one cross-validation (D-007).
+- The data are never committed. Download steps, checksums and the files' known quirks are in [`data/raw/README.md`](data/raw/README.md).
 
-## What is in the repository
+## Quick start
 
-| Path | What it holds |
-| --- | --- |
-| `src/gaitpdb/` | The shared Python package: `io.py` reads the record files and `demographics.txt`; `cohort.py` holds the group's age rule (D-006), which every analysis applies through it; `events.py` finds heel strikes and toe offs from the per-foot total force and flags which strides to keep; `clean_data.py` cleans the strides of both datasets (DECISIONS.md D-008, D-011, D-012): turns found from the walking rhythm in PhysioNet and from the video labels in WearGait-PD, strides outside the stride limits, missed heel strikes and the first and last stride of each foot removed, each with its reason, and the minimum number of clean strides per foot; `features.py` defines the gait features (stride, swing and stance timing, their variability and robust variability, left-right asymmetry) and computes them for one recording (the midterm) or from one participant's clean strides (the final analyses; `results/feature_dictionary.md` explains every column); `forest.py` is the random forest whose depth and features per split are tuned by out-of-bag log-loss; `svm.py` is the support vector machine whose kernel (linear or RBF), C and gamma are chosen by the log-loss of Platt-scaled inner cross-validation distances, with probabilities from Platt scaling; `evaluation.py` fixes the model inputs, the participant-grouped and leave-one-study-out splits, the metrics and their intervals for all three models, and saves each model's results in the form the comparison reads; `crosscohort.py` adds the evaluations across the two datasets (DECISIONS.md D-007): the two combined in participant-grouped cross-validation, models trained on PhysioNet and tested once on WearGait-PD, the dataset-of-origin check, sensitivity at 90% specificity and the predictive values at a chosen prevalence, and the stride-matched resampling used to check the effect of stride count (D-011); `weargait.py` reads WearGait-PD's two participant sheets (age, sex, site, weight, assistive device); `walkway.py` matches the insole contacts found at a force threshold to the WearGait-PD walkway's own foot contacts, the check behind the choice of threshold. |
-| `scripts/` | One script per output (see "How to run"). The `explore_*.py` scripts are T-017's exploration of the cleaning rules; they are not part of the pipeline, and their outputs are `results/explore_*` and `figures/explore_stride_rules/`. |
-| `results/` | Tables and numbers produced by the scripts: `table1_participants.md`, `features_usual_walk.csv` (one row per usual-walk recording), `features_usual_walk_by_group.csv`, `figure1_summary.txt`, `event_detection_checks.txt`, `data_quality.txt`, `dual_task_check.txt`; `features_gaitpdb.csv` and `features_weargait.csv` (one row per included participant, from the clean strides), `feature_dictionary.md`, `features_summary.txt` and `feature_checks.txt` (the two datasets compared without WearGait-PD's diagnosis labels); for each model script a `*_summary.txt` and its fold metrics and predictions (`*_folds.csv`, `*_cv_predictions.csv`, `*_loso_predictions.csv`); `rf_importances.csv`, the random forest's permutation and impurity importances; `model_comparison.txt` (also `.md` and `.csv`), every model side by side, with sensitivity at 90% specificity and the predictive values at 1% prevalence; `crosscohort_summary.txt` (with `crosscohort_results.csv`, `crosscohort_pooled_folds.csv` and `crosscohort_predictions.csv`), the analyses across the two datasets; `weargait_signal_check.txt`, a post hoc check of how much the inputs separate the groups inside each dataset and of the age-matched analysis; `figure5_values.csv`, every value Figure 5 draws; `cohort_table.md` (also `.csv`), the participants of the final analysis in both datasets; `crosscohort_table.md` (also `.csv`), the cross-cohort test and each of its checks side by side; `fixed_20N/`, the 20 N sensitivity analysis (D-012); `weargait_participants.txt`, WearGait-PD's participants before and after the age rule, its task files and who enters the stride analyses by site and group; `weargait_threshold_check.txt` (also `.csv`, and `weargait_threshold_participants.csv` per participant), insole contacts at each candidate threshold against the walkway; and `weargait_files_downloaded.csv`, the WearGait-PD files analysed with their Synapse versions and MD5s. |
-| `figures/` | Figure 1 (events and the two headline features), Figure 2 (the evaluation design), Figure 3 (the model comparison), Figure 4 (the two datasets compared without WearGait-PD's diagnosis labels) and Figure 5 (the main results, from unseen participants to an unseen cohort), PNG and PDF; `fixed_20N/` holds Figure 4 at 20 N; `explore_stride_rules/` holds the figures of T-017's exploration of the cleaning rules. |
-| `report/midterm/` | Markdown snapshots of the midterm sections that go with the code, and `sources.md`, the table of every reference with how it was verified and what it supports. |
-| `report/final/` | The final paper, one Markdown draft per section (`abstract.md`, `introduction.md`, `methods.md`, `results.md`, `discussion.md`, `conclusion.md`, `statements.md`): only the text between fixed headings goes into the paper, with notes for the group above it and a table of where each number comes from below it. `sources.md` holds the references added for the final paper (S21 to S32) with how each was checked, and `ai_use.md` the full account of AI use that the paper's AI-Assisted Work statement points to. "Building the paper" below says how they become the PDF. |
-| `report/T-017_stride_rule_exploration.md` | How the cleaning rules were explored and chosen (T-017), with the figures in `figures/explore_stride_rules/`. |
-| `data/raw/README.md` | How to obtain the data. |
-| `data/interim/README.md` | What the derived clean-stride tables hold; the tables themselves are rebuilt by `scripts/make_clean_strides.py` and never committed. |
-| `members/`, `TASKS.md`, `DECISIONS.md` | Who did what, the task board, and the group's decisions (the paper's Author Contributions and AI-Assisted Work sections are written from `members/*/log.md`). |
-| `CONTRIBUTING.md`, `CLAUDE.md`, `AGENTS.md` | How the team and its AI assistants work in this repository. |
-| `requirements.txt`, `requirements-dev.txt`, `pyproject.toml` | Python dependencies and the ruff configuration; `.github/workflows/checks.yml` runs the same checks on every pull request. |
-
-## How to run
-
-Platform: plain Python scripts run from a terminal (no notebook or MATLAB), Python 3.11 or newer, packages numpy, pandas, scipy, scikit-learn, matplotlib and tabulate, plus python-docx and pillow to build the paper (`requirements.txt`). Tested on Linux; nothing in the code is platform-specific.
+Plain Python scripts run from a terminal (no notebooks or MATLAB). Python 3.11 or newer with numpy, pandas, scipy, scikit-learn, matplotlib and tabulate; python-docx and pillow are only needed to build the paper ([`requirements.txt`](requirements.txt)). Tested on Linux and rerun on Windows 11; nothing in the code is platform-specific.
 
 ```bash
+git clone https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models.git
+cd Parkinsons-Gait-Cross-Cohort_ML_Models
 python -m pip install -r requirements.txt
-# download and unpack the PhysioNet ZIP into data/raw/gaitpdb/ (see data/raw/README.md), then:
-python scripts/verify_data.py            # every file against PhysioNet's SHA256SUMS.txt
-python scripts/make_table1.py            # Table 1 -> results/table1_participants.{csv,md}, results/table1_notes.txt
-python scripts/make_figure1.py           # Figure 1 -> figures/, plus results/features_usual_walk*.csv and results/figure1_summary.txt
-python scripts/check_event_detection.py  # contact threshold (fixed, share of body weight, share of the recording's force) and stride-rule sensitivity -> results/event_detection_checks.{csv,txt}
-python scripts/check_data_quality.py     # data-quality report -> results/data_quality.{txt,csv}
-python scripts/check_dual_task.py        # does the pipeline reproduce the published dual-task effect? -> results/dual_task_check.txt
-python scripts/make_clean_strides.py     # every stride of both datasets, marked clean or not, with its reason -> data/interim/ (not committed), results/clean_strides_summary.txt; also reads data/raw/weargait_pd if present
-python scripts/make_features.py         # participant features of both datasets -> results/features_{gaitpdb,weargait}.csv, results/feature_dictionary.md, results/features_summary.txt
-python scripts/check_features.py        # the two datasets compared without WearGait-PD's diagnosis labels (shift, task pooling, straight bouts, stride count) -> results/feature_checks.txt, Figure 4 -> figures/
-python scripts/make_figure2.py           # Figure 2, the evaluation design, its counts from the two feature tables -> figures/
-python scripts/run_logreg.py             # logistic regression under the shared evaluation -> results/logreg_*.{txt,csv}
-python scripts/run_random_forest.py      # random forest (tuned by out-of-bag log-loss) under the shared evaluation, with feature importances -> results/rf_*.{txt,csv}
-python scripts/run_svm.py --features results/features_gaitpdb.csv  # support vector machine (linear or RBF kernel, C and gamma tuned by inner log-loss, Platt-scaled probabilities) under the shared evaluation -> results/svm_*.{txt,csv}
-python scripts/run_baselines.py          # chance and one-feature-at-a-time baselines on the same splits -> results/baselines_*.{txt,csv}
-python scripts/compare_models.py         # every model side by side with paired tests, and Figure 3 -> results/model_comparison*, figures/
-python scripts/run_cross_cohort.py       # the cross-dataset analyses for every model (pooled, cross-cohort, VA Puget Sound only, age-matched, standardised within dataset, dataset of origin, stride-matched reference) -> results/crosscohort_*
-python scripts/check_weargait_signal.py  # post hoc: how much the inputs separate the groups inside each dataset, and two checks of the age-matched analysis -> results/weargait_signal_check.txt
-python scripts/make_figure5.py           # Figure 5, the main results from unseen participants to an unseen cohort -> figures/, with every value drawn in results/figure5_values.csv
-# with WearGait-PD's participant sheets and task files in data/raw/weargait_pd/ (see data/raw/README.md):
-python scripts/check_weargait_participants.py  # participants, task files, and who enters the stride analyses by site -> results/weargait_participants.txt
-python scripts/check_weargait_threshold.py     # insole contact thresholds against the walkway's footfalls -> results/weargait_threshold_*
-python scripts/make_cohort_table.py            # the participants of the final analysis in both datasets, by group -> results/cohort_table.{csv,md}
-# after the 20 N sensitivity analysis (the five 20 N steps of scripts/run_all.py):
-python scripts/make_table_crosscohort.py       # the cross-cohort test and its checks, every model -> results/crosscohort_table.{csv,md}
+
+# Put gaitpdb in data/raw/gaitpdb/ (and, optionally, WearGait-PD in data/raw/weargait_pd/);
+# data/raw/README.md gives the steps.
+python scripts/verify_data.py    # every gaitpdb file against PhysioNet's checksums
+python scripts/run_all.py        # every step in order: three to four hours on two cores
+
+# Unit tests (150, on synthetic signals, no data needed):
+python -m pip install -r requirements-dev.txt
+python -m pytest
 ```
 
-`python scripts/run_all.py` runs all of them in order, then the 20 N sensitivity analysis into `results/fixed_20N/`; it takes about 85 to 90 minutes on a two-core machine, most of it the cross-dataset analyses and the random forest. Without the WearGait-PD files, which need a Synapse account, it runs only the steps that need PhysioNet alone (about 30 minutes), says which it skipped, and leaves every output that needs WearGait-PD as committed. The scripts that read the raw recordings accept `--data <folder>` if the data live elsewhere. `python -m pip install -r requirements-dev.txt && python -m pytest` runs the unit tests in `tests/` (synthetic signals, no dataset needed).
+Without WearGait-PD, `run_all.py` runs only the steps that need gaitpdb, including all three models within gaitpdb and their comparison, says which steps it skipped, and keeps the committed outputs that need WearGait-PD.
 
-Where one command cannot run that long (the cloud session that made the final outputs stops a command after two hours), `python scripts/run_all_in_parts.py <state folder> <minutes>` runs the same steps, built the same way, and stops before a step that might not finish in the time given (exit code 75); run it again and it carries on from the first unfinished step. Its cross-dataset step goes through `scripts/run_cross_cohort_cached.py`, which keeps each model's results between commands; every random draw there starts from a seed fixed inside each call, so the outputs equal those of one uninterrupted run.
+## Repository map
 
-Every number, table and figure in the reports is produced by a script in `scripts/`. `run_all.py` rewrites every committed output except those of the exploration scripts behind the cleaning rules (`scripts/explore_*.py`, run separately, which write `results/explore_*` and `figures/explore_stride_rules/`) and `results/weargait_files_downloaded.csv`, which was written when the WearGait-PD files were downloaded. On the Linux setup below, a full rerun from a clean checkout at commit `aff8778` (6 November 2026, 91 minutes) reproduced every output it wrote byte for byte, except one line in each of the two `features_summary.txt` files, which names the commit the clean strides were made at; the PhysioNet-only rerun at `085c0cf` (2 November 2026) changed no committed file at all. The outputs committed now come from a full rerun from a clean checkout at `79228fa` on 13 November 2026, the first with the support vector machine (with Figure 5 then redrawn after its legend change in `e30209a`): about 3.4 hours of computing on two cores, most of the increase being the support vector machine's. The final rerun, of every step from a clean checkout of `02e69c9` on 16 November 2026 (after #22 was merged; the paper's version adds only the paper's tooling to that code), rewrote 83 of the 106 committed outputs, every one byte for byte, the support vector machine's included, apart from the line in each `features_summary.txt` that names the commit; the other 23 are the outputs `run_all.py` leaves alone, named above. Both reruns ran in parts, because a command in the cloud session stops after two hours, using the scratch versions of `scripts/run_all_in_parts.py` and `scripts/run_cross_cohort_cached.py`; run on the same kept results, the committed `run_cross_cohort_cached.py` rewrote the cross-dataset outputs identically. The support vector machine's outputs have so far been made on this one setup; a second machine reproduced its results within gaitpdb (13 November). All on Linux with Python 3.13, NumPy 2.5.3, pandas 3.0.5, SciPy 1.18.1, scikit-learn 1.9.1 and Matplotlib 3.11.2. A second member's full rerun of `87b45f5` on Windows 11 (Python 3.13, NumPy 2.5.4, pandas 3.1.1; 45 minutes on 24 cores) reproduced every reported number; there the files themselves differed in line endings, in the last digits of floating-point values in 21 CSV files (by at most 1e-13) and in the PNG files' bytes but not their pixels (`members/yassien/log.md`, 8 November 2026). Other operating systems and library versions have not been checked.
-
-### Building the paper
-
-The paper is assembled from the drafts in `report/final/`, the tables in `results/` and the figures in `figures/`, and its references from the two source tables (`report/midterm/sources.md`, `report/final/sources.md`). The drafts cite sources by label, such as [S12]; the numbers are assigned at assembly, in order of first citation, and sources never cited are left out. `python-docx` and `pillow` (in `requirements.txt`) are needed for this step only.
-
-```bash
-python scripts/assemble_paper.py -o paper_labelled.docx --template conference-template-letter.docx --commit <graded commit>   # one .docx in IEEE's conference template
-python scripts/renumber_docx_citations.py paper_labelled.docx -o paper.docx      # labels to IEEE numbers in order of first citation; uncited entries removed
-soffice --headless --convert-to pdf paper.docx                                    # or open paper.docx in Word and save as PDF
-python scripts/check_submission.py paper.docx --pdf paper.pdf                     # placeholders, highlighted notes, citation order, figure and table references, repository link, commit ID, and the page the References start on
+```text
+├── src/gaitpdb/      the analysis package: gait events, cleaning, features, models, evaluation
+├── scripts/          one script per output; run_all.py runs the pipeline in order
+├── results/          every table and number the paper reports, as written by the scripts
+├── figures/          every figure, as PNG and PDF
+├── tests/            150 unit tests on synthetic signals
+├── data/             download instructions only; the data are never committed
+├── docs/             code guide, detailed results, reproducibility record, building the paper
+├── report/           the submitted paper and its section drafts (final/), the midterm
+│                     sections (midterm/), and how the cleaning rules were chosen
+├── members/          each member's handoff and log: who did what, and how AI use was checked
+├── TASKS.md          the task board
+├── DECISIONS.md      the group's recorded decisions
+├── CONTRIBUTING.md   how the team works here (CLAUDE.md, AGENTS.md: the same for AI assistants)
+├── requirements.txt  the analysis packages (requirements-dev.txt: ruff and pytest)
+├── pyproject.toml    ruff settings
+├── CITATION.cff
+└── LICENSE
 ```
 
-The template is IEEE's US-letter Word conference template (`conference-template-letter.docx`, from IEEE's conference author templates page), which is not redistributed here; Word saves it in Strict Open XML, which the script converts with LibreOffice before using its styles. Without `--template`, the script creates the template's styles itself, with the same sizes. The paper's Figs. 1 and 2 are the repository's Figures 4 and 5 (`figures/figure4_feature_checks.png`, `figures/figure5_generalisation.png`), renumbered in order of first mention. `assemble_paper.py` numbers the figures in order of first mention, places each figure and table after the paragraph that first cites it, keeps any drafting note in square brackets highlighted so that `check_submission.py` reports it, and writes the graded version's commit ID where the drafts say "[to fill at submission]" (a commit cannot hold its own ID).
+[`docs/code-guide.md`](docs/code-guide.md) describes every module and script.
 
-## Results
+## Where each output comes from
 
-Each number below is quoted from the output file named with it; "How to run" lists the script that writes each file. The cross-dataset analysis and its inputs were committed before any model was scored against WearGait-PD's diagnoses (D-012, D-013); the check at the end of this section was written afterwards and is exploratory.
+Every number, table and figure in the paper is written by a script in `scripts/`.
 
-**Participants.** gaitpdb: 155 participants aged 50 or over (87 PD, 68 controls). WearGait-PD: 169 (94 PD, 75 controls), from three sites: Johns Hopkins Bayview contributed only controls (46), the Johns Hopkins Outpatient Center only patients (66), and VA Puget Sound both (29 controls, 28 PD) (`results/clean_strides_summary.txt`, `results/weargait_participants.txt`). `results/cohort_table.md` describes them by dataset and group; WearGait-PD's controls are older than its patients (median 75 against 68 years), the reverse of gaitpdb (64 against 68), and each WearGait-PD participant has fewer clean strides (median 31 to 33 on the foot with fewer, against 80 to 82).
+| In the paper | File | Made by |
+| --- | --- | --- |
+| Fig. 1: the two datasets compared without WearGait-PD's diagnosis labels | [`figures/figure4_feature_checks.png`](figures/figure4_feature_checks.png) | `scripts/check_features.py` |
+| Fig. 2: the main results, from unseen participants to an unseen cohort | [`figures/figure5_generalisation.png`](figures/figure5_generalisation.png) (values in `results/figure5_values.csv`) | `scripts/make_figure5.py` |
+| Table I: the participants of the final analysis, by dataset and group | [`results/cohort_table.md`](results/cohort_table.md) | `scripts/make_cohort_table.py` |
+| Table II: the cross-cohort test and each of its checks | [`results/crosscohort_table.md`](results/crosscohort_table.md) | `scripts/make_table_crosscohort.py` |
+| The models within gaitpdb, side by side, with paired tests | [`results/model_comparison.txt`](results/model_comparison.txt) | `scripts/compare_models.py` |
+| The analyses across the two datasets | [`results/crosscohort_summary.txt`](results/crosscohort_summary.txt) | `scripts/run_cross_cohort.py` |
 
-Figure 5 sets the main results side by side, from unseen participants to an unseen cohort (values in `results/figure5_values.csv`); the paragraphs below give each with its source.
+<details>
+<summary><b>Every script, in the order <code>run_all.py</code> runs them, with the files each writes</b></summary>
 
-![Figure 5: AUC with 95% interval of each gait-feature model, from unseen participants to an unseen cohort](figures/figure5_generalisation.png)
+| Script | Writes |
+| --- | --- |
+| `verify_data.py` | nothing; checks every gaitpdb file against PhysioNet's `SHA256SUMS.txt` |
+| `make_table1.py` | `results/table1_participants.{csv,md}`, `results/table1_notes.txt` |
+| `make_figure1.py` | Figure 1 in `figures/`; `results/features_usual_walk*.csv`, `results/figure1_summary.txt` |
+| `check_event_detection.py` | `results/event_detection_checks.{csv,txt}` (contact threshold and stride-rule sensitivity) |
+| `check_data_quality.py` | `results/data_quality.{txt,csv}` |
+| `check_dual_task.py` | `results/dual_task_check.txt` (does the pipeline reproduce the published dual-task effect?) |
+| `make_clean_strides.py` | every stride of both datasets, marked clean or not, in `data/interim/` (not committed); `results/clean_strides_summary.txt` |
+| `make_features.py` | `results/features_{gaitpdb,weargait}.csv`, `results/feature_dictionary.md`, `results/features_summary.txt` |
+| `check_features.py` | `results/feature_checks.txt`; Figure 4 in `figures/` |
+| `make_figure2.py` | Figure 2 (the evaluation design) in `figures/` |
+| `run_logreg.py` | `results/logreg_*.{txt,csv}` |
+| `run_random_forest.py` | `results/rf_*.{txt,csv}`, with the feature importances in `results/rf_importances.csv` |
+| `run_svm.py` | `results/svm_*.{txt,csv}` |
+| `run_baselines.py` | `results/baselines_*.{txt,csv}` (chance, and each feature alone) |
+| `compare_models.py` | `results/model_comparison.{txt,md,csv}`; Figure 3 in `figures/` |
+| `run_cross_cohort.py` | `results/crosscohort_summary.txt`, `results/crosscohort_results.csv`, `results/crosscohort_pooled_folds.csv`, `results/crosscohort_predictions.csv` |
+| `check_weargait_signal.py` | `results/weargait_signal_check.txt` (post hoc) |
+| `make_figure5.py` | Figure 5 in `figures/`; `results/figure5_values.csv` |
+| `check_weargait_participants.py` | `results/weargait_participants.txt` |
+| `check_weargait_threshold.py` | `results/weargait_threshold_check.{txt,csv}`, `results/weargait_threshold_participants.csv` |
+| `make_cohort_table.py` | `results/cohort_table.{csv,md}` |
+| the 20 N sensitivity analysis (five steps) | `results/fixed_20N/`, `figures/fixed_20N/` |
+| `make_table_crosscohort.py` | `results/crosscohort_table.{csv,md}` |
 
-**The two datasets differ in the features themselves** (Figure 4; `results/feature_checks.txt`, from `scripts/check_features.py`, which never splits WearGait-PD by diagnosis). WearGait-PD's stride-time and swing-time variability are about twice gaitpdb's (median coefficient of variation 4.96% against 2.41%, and 8.19% against 3.67%). Its straight bouts are short (median 2 consecutive clean strides, against 18 in gaitpdb), so 62% of its clean strides open or close a bout (10% in gaitpdb), and in bouts of five strides or more the first stride is on average 6.7% longer than the participant's median (0.5% in gaitpdb). Stride-time asymmetry, which a continuous walk keeps near zero (median 0.05% in gaitpdb), is eleven times higher in WearGait-PD and does not separate the groups in gaitpdb (AUC 0.52), so it was dropped from the models (D-013). From the five remaining features, a model tells the two datasets apart with an AUC of 0.94 (`results/crosscohort_summary.txt`).
+Not rewritten by `run_all.py`: the outputs of the exploration scripts behind the cleaning rules (`scripts/explore_*.py`, which write `results/explore_*` and `figures/explore_stride_rules/`) and `results/weargait_files_downloaded.csv`, written when WearGait-PD was downloaded.
 
-![Figure 4: each feature in both datasets relative to gaitpdb's median; stride time by position in a straight bout](figures/figure4_feature_checks.png)
+</details>
 
-**Within gaitpdb** (Figure 3; `results/model_comparison.txt`, from `scripts/compare_models.py`), the logistic regression on the five gait features reaches an AUC of 0.79 (95% CI 0.70 to 0.88) within protocol and 0.73 (0.65 to 0.81) when each sub-study is held out in turn; the support vector machine reaches 0.78 (0.68 to 0.87) and 0.72 (0.64 to 0.79), and the random forest 0.75 (0.65 to 0.85) and 0.70 (0.62 to 0.78). Swing-time asymmetry alone gives 0.73 and 0.71, and no model is significantly better than it (paired tests in the same file). Age and sex alone give 0.60 and 0.58.
+## Reproducing the results
 
-![Figure 3: AUC of each model and baseline within protocol and across protocols](figures/figure3_model_comparison.png)
+- **Full run:** `python scripts/run_all.py`, three to four hours on a two-core machine. For machines that stop long commands, `scripts/run_all_in_parts.py` runs the same steps in resumable parts.
+- **What has been reproduced:** a final rerun of every step from a clean checkout of `02e69c9` (16 November 2026) rewrote 83 committed outputs byte for byte, apart from one line in each `features_summary.txt` that names the commit. A teammate's rerun on Windows 11 reproduced every reported number.
+- **Analysis fixed in advance:** the cross-dataset analysis and its inputs were committed before any model was scored against WearGait-PD's diagnoses (D-012, D-013).
+- **Details:** every rerun, the environment and the library versions are in [`docs/reproducibility.md`](docs/reproducibility.md); every result with its number and source file is in [`docs/results.md`](docs/results.md); how the paper was built from the drafts is in [`docs/paper.md`](docs/paper.md).
 
-**Both datasets combined** (D-007's main analysis; `results/crosscohort_summary.txt`), under the shared participant-grouped cross-validation, the logistic regression on the five gait features reaches an AUC of 0.628 (95% CI 0.561 to 0.694), the support vector machine 0.632 (0.562 to 0.702) and the random forest 0.666 (0.605 to 0.726). Within those predictions, gaitpdb's participants are ranked at 0.714, 0.710 and 0.726 and WearGait-PD's at 0.583, 0.566 and 0.622. Adding age and sex raises the combined AUC to 0.680, 0.741 and 0.701, mostly through WearGait-PD's participants (0.737, 0.749 and 0.711), whose controls are older than its patients; gaitpdb's participants are ranked at 0.631, 0.742 and 0.706, lower than without age and sex for the logistic regression and the random forest and higher for the support vector machine. Age alone has an AUC of 0.261 in WearGait-PD and 0.607 in gaitpdb (`results/weargait_signal_check.txt`), so the gain follows how WearGait-PD's participants were recruited, not a difference in gait.
+## Submitted version
 
-**Across cohorts** (`results/crosscohort_summary.txt`, from `scripts/run_cross_cohort.py`), fitted on gaitpdb and applied once to WearGait-PD, the logistic regression reaches an AUC of 0.532 (95% CI 0.449 to 0.621), the support vector machine 0.534 (0.451 to 0.620) and the random forest 0.573 (0.486 to 0.659). Carried over, the threshold set in gaitpdb at a specificity of at least 90% (on the out-of-fold predictions of one cross-validation repeat) flags most WearGait-PD participants, patients and controls alike (sensitivity 0.93 and specificity 0.12 for the logistic regression, 0.90 and 0.12 for the support vector machine, 0.77 and 0.28 for the random forest). Neither standardising each dataset's inputs (0.535, 0.537 and 0.538), nor leaving out the variability features (0.521, 0.526 and 0.576), nor the robust variability (0.519, 0.524 and 0.539) recovers the ranking, and stride count is not the cause: recomputing gaitpdb's features from WearGait-PD's stride counts costs at most 0.009 within gaitpdb. At VA Puget Sound alone (57 participants) the AUC is 0.555, 0.550 and 0.554; in 56 pairs of a patient and a control of the same sex within three years of age it rises to 0.646 (0.539 to 0.750), 0.649 (0.544 to 0.751) and 0.670 (0.566 to 0.771). The result is the same at a fixed 20 N, where 164 WearGait-PD participants qualify (0.534, 0.530 and 0.540; `results/fixed_20N/`). Within gaitpdb, 20 N gives the logistic regression a higher AUC than D-012's threshold, 0.831 (0.762 to 0.899) within protocol and 0.803 across protocols against 0.789 and 0.734 (`results/fixed_20N/logreg_summary.txt`, `results/logreg_summary.txt`): the threshold chosen on WearGait-PD's walkway leaves gaitpdb with a numerically lower separation (the difference was not tested) and does not help the transfer. A post hoc check (`results/weargait_signal_check.txt`) shows that the features barely separate the groups even inside WearGait-PD: each alone gives an AUC between 0.52 and 0.58, and a logistic regression trained and tested within WearGait-PD reaches 0.595 (95% CI 0.500 to 0.690). Swing fraction, lower in PD in gaitpdb (AUC 0.28), is not lower in PD in WearGait-PD (0.53). WearGait-PD's controls are also older than its patients (median 75 against 68 years), the reverse of gaitpdb (64 against 68), and within its controls all three models' predicted probability of PD rises with age (Spearman ρ 0.641, 0.623 and 0.556, against 0.210, 0.221 and 0.240 within its patients), so part of what the models learned in gaitpdb may be the gait of ageing. The age-matched analysis cannot settle this, because 49 of its 56 pairs join a patient and a control from different sites.
+The submitted paper ([`report/final/paper.pdf`](report/final/paper.pdf)) names commit [`735cc85`](https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models/tree/735cc8557a895309673a5c195371ed80d1317035) as the version it describes. Later commits change only documentation and the group's records, and add the licence, the citation file, a test job in CI and the paper's PDF. The analysis code, results and figures are identical to that commit's: `git diff 735cc85 -- src scripts tests results figures` prints nothing.
 
-## Design decisions and what is left
+## Design decisions
 
-The analysis follows the Midterm Research Plan, with the decisions the group has recorded since in [DECISIONS.md](DECISIONS.md): participants under 50 are left out (D-006); turns in gaitpdb are found from walking-path timing (D-008), and its Si sub-study's usual walk is treated as overground (D-009); each participant needs a minimum number of clean strides per foot (D-011); one contact threshold serves both datasets, 5% of each recording's force level, chosen on agreement with WearGait-PD's walkway, with 20 N as a sensitivity analysis (D-012); and the models take five gait features, stride-time asymmetry having been dropped after the checks that compare the datasets without their diagnosis labels (D-013). The later decisions are D-014 (a correction to D-012's evidence), D-015 (the paper's short AI-Assisted Work statement) and D-016 (how the paper and the presentation were finished). Owners and dates are on the task board ([TASKS.md](TASKS.md)) and in the group's [Project Plan sheet](https://docs.google.com/spreadsheets/d/1qsDRWUfYqdONmI8UFPvRK-xRhOAi-h_beDHfc5vx1Co/edit?usp=sharing). The group chose this project over an alternative on music and striatal dopamine at its 2 October meeting (D-004).
+The analysis follows the Midterm Research Plan, with the decisions the group has recorded since in [`DECISIONS.md`](DECISIONS.md):
+
+- participants under 50 are left out (D-006);
+- turns in gaitpdb are found from walking-path timing (D-008), and its Si sub-study's usual walk is treated as overground (D-009);
+- each participant needs a minimum number of clean strides per foot (D-011);
+- one contact threshold serves both datasets: 5% of each recording's force level, chosen on agreement with WearGait-PD's walkway, with 20 N as a sensitivity analysis (D-012);
+- the models take five gait features; stride-time asymmetry was dropped after the checks that compare the datasets without their diagnosis labels (D-013).
+
+Owners and dates are on the task board ([`TASKS.md`](TASKS.md)) and in the group's [Project Plan sheet](https://docs.google.com/spreadsheets/d/1qsDRWUfYqdONmI8UFPvRK-xRhOAi-h_beDHfc5vx1Co/edit?usp=sharing).
+
+## Team, contributions and AI use
+
+Anna Klygina, Jamie Sanson and Yassien Tawfik, University of Calgary. This was the group's project for BMEN 600 (Fall 2026).
+
+- **Who did what:** each member's log ([`members/<name>/log.md`](members/)) records their work, CRediT roles, AI use and how it was checked. The paper's Author Contributions statement is written from these logs.
+- **AI use:** Claude (Anthropic) wrote most of the code and the first drafts of the text. The members set the direction, made every processing decision and checked every reference. The full account, with how each part was verified, is in [`report/final/ai_use.md`](report/final/ai_use.md).
+- **Working on the repository:** [`CONTRIBUTING.md`](CONTRIBUTING.md) explains the workflow (tasks, branches, pull requests and checks).
+
+## Citation and licence
+
+To cite this work, use [`CITATION.cff`](CITATION.cff) or GitHub's "Cite this repository" button. The code is released under the [MIT licence](LICENSE). The datasets are not included and keep their own licences (ODC-By 1.0 for gaitpdb, CC BY 4.0 for WearGait-PD); results and figures derived from them should credit the datasets [7]–[9].
 
 ## References
 
@@ -138,4 +188,4 @@ The analysis follows the Midterm Research Plan, with the decisions the group has
 
 [9] A. J. Anderson et al., "WearGait-PD: An open-access wearables dataset for gait in Parkinson's disease and age-matched controls," *Sci. Data*, vol. 13, Art. no. 440, Feb. 2026, doi: 10.1038/s41597-026-06806-2.
 
-All references were checked against their publisher or PubMed records on 5 October 2026; the full verification table is `report/midterm/sources.md`.
+All references were checked against their publisher or PubMed records on 5 October 2026; the full verification table is [`report/midterm/sources.md`](report/midterm/sources.md).

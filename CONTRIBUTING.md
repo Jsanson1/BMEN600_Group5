@@ -19,15 +19,15 @@ Pick A or B. A needs no typing in a terminal.
 **A. GitHub Desktop (recommended if you don't use a terminal)**
 
 1. Install [GitHub Desktop](https://desktop.github.com/) and sign in with your GitHub account (the one that has access to this repo).
-2. Click **File → Clone repository**, pick **Jsanson1/BMEN600_Group5**, and choose a folder that is **not** inside OneDrive, Dropbox or iCloud (for example `C:\Users\<you>\Documents\BMEN600_Group5` or `~/Documents/BMEN600_Group5`). Sync tools and git fight over the same files.
+2. Click **File → Clone repository**, pick **Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models**, and choose a folder that is **not** inside OneDrive, Dropbox or iCloud (for example `C:\Users\<you>\Documents\Parkinsons-Gait-Cross-Cohort_ML_Models` or `~/Documents/Parkinsons-Gait-Cross-Cohort_ML_Models`). Sync tools and git fight over the same files.
 3. Open the Claude desktop app, click **+** → **Add folder**, and choose that folder.
 4. Paste the message under "Every session" below. Your assistant checks the setup, sets your name on the commits, and, if it can, switches on the pre-commit hook. If it says it can't switch the hook on, that's fine; GitHub runs the same checks.
 
 **B. Terminal**
 
 ```
-git clone https://github.com/Jsanson1/BMEN600_Group5.git
-cd BMEN600_Group5
+git clone https://github.com/Jsanson1/Parkinsons-Gait-Cross-Cohort_ML_Models.git
+cd Parkinsons-Gait-Cross-Cohort_ML_Models
 git config core.hooksPath .githooks
 git config user.name "Your Name"
 git config user.email "you@example.com"

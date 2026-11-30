@@ -1,8 +1,9 @@
 name: checks
 
 # The same guardrails as the local pre-commit hook, plus ruff with the pinned
-# version from requirements-dev.txt. Runs on every pull request and on every
-# push to main, so a problem shows up even if someone's hook is not switched on.
+# version from requirements-dev.txt, and the unit tests. Runs on every pull
+# request and on every push to main, so a problem shows up even if someone's
+# hook is not switched on.
 
 on:
   push:
@@ -40,3 +41,21 @@ jobs:
       - name: Two-lane rule (pull requests must not change coordination files)
         if: github.event_name == 'pull_request'
         run: sh tools/repo_checks.sh pr HEAD^1
+
+  tests:
+    # The unit tests run on synthetic signals, so they need no dataset. Python
+    # 3.13 is the version the committed results were made with.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install the analysis packages and pytest
+        run: python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Unit tests
+        run: python -m pytest -q
